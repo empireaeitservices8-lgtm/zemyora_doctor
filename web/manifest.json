@@ -1,6 +1,6 @@
 {
-    "name": "APP_NAME_PLACEHOLDER",
-    "short_name": "APP_NAME_PLACEHOLDER",
+    "name": "Zemyora Doctor",
+    "short_name": "Zemyora Doctor",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,21 +1,9 @@
-import 'package:PROJECT_NAME_PLACEHOLDER/providers/view_model.dart';
+import 'package:flutter/material.dart';
+import 'package:zemyora_doctor/features/otp_login/view/otp_login_screen.dart';
+import 'package:zemyora_doctor/providers/view_model.dart';
 
-class SplashViewModel extends ViewModel{
-
-   bool? _checkBoxVal;
-
-  bool? get checkBoxVal => _checkBoxVal;
-
-  set checkBoxVal(bool? val) {
-    _checkBoxVal = val;
-    notifyListeners();
-  }
-     bool? _checkRadioButtonVal;
-
-  bool? get checkRadioButtonVal => _checkRadioButtonVal;
-
-  set checkRadioButtonVal(bool? val) {
-    _checkRadioButtonVal = val;
-    notifyListeners();
+class SplashViewModel extends ViewModel {
+  void onGetStarted(BuildContext context) {
+    Navigator.pushNamed(context, OtpLoginScreen.routeName);
   }
 }
