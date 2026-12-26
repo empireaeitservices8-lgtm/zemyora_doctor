@@ -21,6 +21,7 @@ class CustomTextField extends StatelessWidget {
   final bool? obscureText;
   final bool isMandatory;
   final bool isEnabled;
+  final bool readOnly;
   final bool? isTextCapital;
   final VoidCallback? onClick;
   final TextCapitalization textCapitalization;
@@ -36,85 +37,119 @@ class CustomTextField extends StatelessWidget {
   final EdgeInsetsGeometry? prefixPadding;
   final Color? borderColor;
   final Color? enabledBorderColor;
+  final Color? focusedBorderColor;
+  final Color? fillColor;
+  final bool filled;
+  final double labelSpacing;
   final void Function(String)? onChanged;
 
-  const CustomTextField(
-      {super.key,
-      this.textStyle,
-      this.padding,
-      this.label,
-      this.hint,
-      this.prefixWidget,
-      this.suffixWidget,
-      this.password,
-      this.numberOfLines,
-      this.focusNode,
-      this.onSuffixTap,
-      this.kbType,
-      this.initialValue,
-      this.controller,
-      this.obscureText,
-      this.validator,
-      this.contentPadding,
-      this.labelStyle,
-      this.hintStyle,
-      this.isMandatory = false,
-      this.isEnabled = true,
-      this.minLines = 1,
-      this.isTextCapital = false,
-      this.suffixWidgetWidth = 50,
-      this.inputFormatters,
-      this.textCapitalization = TextCapitalization.none,
-      this.enableRoundedBorder = false,
-      this.borderRadius = 30,
-      this.onClick,
-      this.borderColor,
-      this.enabledBorderColor,
-      this.prefixPadding,
-      this.onChanged,
-      this.autoFocus = false});
+  const CustomTextField({
+    super.key,
+    this.textStyle,
+    this.padding,
+    this.label,
+    this.hint,
+    this.prefixWidget,
+    this.suffixWidget,
+    this.password,
+    this.numberOfLines,
+    this.focusNode,
+    this.onSuffixTap,
+    this.kbType,
+    this.initialValue,
+    this.controller,
+    this.obscureText,
+    this.validator,
+    this.contentPadding,
+    this.labelStyle,
+    this.hintStyle,
+    this.isMandatory = false,
+    this.isEnabled = true,
+    this.readOnly = false,
+    this.minLines = 1,
+    this.isTextCapital = false,
+    this.suffixWidgetWidth,
+    this.inputFormatters,
+    this.textCapitalization = TextCapitalization.none,
+    this.enableRoundedBorder = false,
+    this.borderRadius = 14,
+    this.onClick,
+    this.borderColor,
+    this.enabledBorderColor,
+    this.focusedBorderColor,
+    this.fillColor = Colors.white,
+    this.filled = true,
+    this.labelSpacing = 8,
+    this.prefixPadding,
+    this.onChanged,
+    this.autoFocus = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveBorderColor =
+        enabledBorderColor ?? borderColor ?? const Color(0xFFE5EAE4);
+    final effectiveFocusedColor =
+        focusedBorderColor ?? const Color(0xFF395644);
+    final radius = BorderRadius.circular(borderRadius);
+
     return Padding(
-      padding: padding ?? EdgeInsets.only(top: 16),
-      child: FormField<String>(builder: (FormFieldState<String> state) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (label != null)
-              RichText(
-                text: TextSpan(
-                    text: label,
-                    style: labelStyle ?? tsS12W400.copyWith(color: AppColors().colorBlack),
-                    children: [
-                      if (isMandatory)
-                        TextSpan(
-                            text: " *",
-                            style: tsS12W400.copyWith(color: AppColors().colorDE202B))
-                    ]),
+      padding: padding ?? const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (label != null) ...[
+            RichText(
+              text: TextSpan(
+                text: label,
+                style: labelStyle ??
+                    tsS13W600.copyWith(color: const Color(0xFF1E2421)),
+                children: [
+                  if (isMandatory)
+                    TextSpan(
+                      text: ' *',
+                      style: labelStyle ??
+                          tsS13W600.copyWith(color: const Color(0xFF1E2421)),
+                    ),
+                ],
               ),
-            // if (label != null) SizedBox(height: 4),
-            SizedBox(
-              //height: numberOfLines == null ? 50 : null,
-              child: GestureDetector(
-                onTap: () {
-                  if (!isEnabled) {
-                    FocusScope.of(context).unfocus();
-                    onClick!();
-                  }
-                },
+            ),
+            SizedBox(height: labelSpacing),
+          ],
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: GestureDetector(
+              onTap: (!isEnabled || readOnly)
+                  ? () {
+                      FocusScope.of(context).unfocus();
+                      onClick?.call();
+                    }
+                  : null,
+              child: AbsorbPointer(
+                absorbing: !isEnabled,
                 child: TextFormField(
                   autofocus: autoFocus,
                   validator: validator,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
-                  cursorColor: AppColors().colorBlack,
+                  cursorColor: const Color(0xFF395644),
                   controller: controller,
                   initialValue: initialValue,
                   onChanged: onChanged,
+                  readOnly: readOnly,
+                  onTap: readOnly ? onClick : null,
                   scrollPadding: EdgeInsets.only(
-                      bottom: MediaQuery.of(context).viewInsets.bottom),
+                    bottom: MediaQuery.of(context).viewInsets.bottom,
+                  ),
                   keyboardType: kbType,
                   focusNode: focusNode,
                   enabled: isEnabled,
@@ -122,66 +157,89 @@ class CustomTextField extends StatelessWidget {
                   inputFormatters: inputFormatters,
                   maxLines: numberOfLines ?? 1,
                   minLines: minLines,
-                  obscureText: password ?? false,
-                  style: textStyle ?? tsS16W500.copyWith(color: AppColors().colorBlack),
+                  obscureText: obscureText ?? password ?? false,
+                  style: textStyle ??
+                      tsS14W400.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF1E2421),
+                      ),
                   decoration: InputDecoration(
-                      contentPadding: prefixWidget == null
-                          ? contentPadding ??
-                              EdgeInsets.only(
-                                  left: 0, top: 12, right: 4, bottom: 16)
-                          : contentPadding ??
-                              EdgeInsets.only(
-                                  left: 0, top: 12, right: 4, bottom: 4),
-                      //filled: true,
-                      isDense: true,
-                      suffixIcon: suffixWidget != null
-                          //  suffixIconConstraints: BoxConstraints(minWidth: 15, minHeight: 19,maxWidth: 15, maxHeight: 19,),
-                          ? InkWell(
-                              onTap: onSuffixTap,
-                              child: SizedBox(
-                                width: suffixWidgetWidth,
-                                child: Padding(
-                                  padding: EdgeInsets.only(right: 15),
-                                  child: Align(
-                                      alignment: Alignment.centerRight,
-                                      child: suffixWidget),
+                    filled: filled,
+                    fillColor: fillColor ?? Colors.white,
+                    contentPadding: contentPadding ??
+                        const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 15,
+                        ),
+                    isDense: true,
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 0,
+                      minHeight: 0,
+                    ),
+                    suffixIconConstraints: const BoxConstraints(
+                      minWidth: 0,
+                      minHeight: 0,
+                    ),
+                    prefixIcon: prefixWidget != null
+                        ? Padding(
+                            padding: prefixPadding ??
+                                const EdgeInsets.only(left: 14, right: 8),
+                            child: prefixWidget,
+                          )
+                        : null,
+                    suffixIcon: suffixWidget != null
+                        ? InkWell(
+                            onTap: onSuffixTap,
+                            borderRadius: radius,
+                            child: SizedBox(
+                              width: suffixWidgetWidth,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 14),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  widthFactor: 1.0,
+                                  child: suffixWidget,
                                 ),
                               ),
-                            )
-                          : null,
-                      errorBorder: InputBorder.none,
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppColors().colorBlack),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      focusedErrorBorder: OutlineInputBorder(
-                          borderSide: BorderSide(color: AppColors().colorBCBCBC),
-                          borderRadius: BorderRadius.circular(8)),
-                      enabledBorder: OutlineInputBorder(
-                          borderSide: BorderSide(color: AppColors().colorBCBCBC),
-                          borderRadius: BorderRadius.circular(8)),
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppColors().colorBCBCBC),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      prefixIcon: prefixWidget != null
-                          ? Padding(
-                              padding: prefixPadding ??
-                                  EdgeInsets.only(left: 0, top: 4, right: 4),
-                              child: prefixWidget,
-                            )
-                          : null,
-                      // label: Text(label),
-                      hintText: hint ?? '',
-                      hintStyle:
-                          hintStyle ?? tsS15W500.copyWith(color: AppColors().colorBDBDBD)),
+                            ),
+                          )
+                        : null,
+                    errorBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Color(0xFFD64545)),
+                      borderRadius: radius,
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Color(0xFFD64545)),
+                      borderRadius: radius,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: effectiveFocusedColor),
+                      borderRadius: radius,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: effectiveBorderColor),
+                      borderRadius: radius,
+                    ),
+                    disabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: effectiveBorderColor),
+                      borderRadius: radius,
+                    ),
+                    border: OutlineInputBorder(
+                      borderSide: BorderSide(color: effectiveBorderColor),
+                      borderRadius: radius,
+                    ),
+                    hintText: hint ?? '',
+                    hintStyle: hintStyle ??
+                        tsS14W400.copyWith(
+                          color: AppColors().colorBDBDBD,
+                        ),
+                  ),
                 ),
               ),
             ),
-            if (state.hasError) const Text("erro")
-          ],
-        );
-      }),
+          ),
+        ],
+      ),
     );
   }
 }

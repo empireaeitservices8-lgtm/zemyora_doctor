@@ -3,15 +3,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:zemyora_doctor/features/otp_verification/view_model/otp_verification_view_model.dart';
-import 'package:zemyora_doctor/widgets/zemyora_background_widget.dart';
 
 class OtpVerificationParams {
   final String countryCode;
   final String phoneNumber;
+  final bool alreadyRegistered;
+  final String? otpHint;
 
   const OtpVerificationParams({
     this.countryCode = '+91',
     this.phoneNumber = '',
+    this.alreadyRegistered = false,
+    this.otpHint,
   });
 }
 
@@ -38,6 +41,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     _viewModel = OtpVerificationViewModel(
       countryCode: widget.params.countryCode,
       phoneNumber: widget.params.phoneNumber,
+      alreadyRegistered: widget.params.alreadyRegistered,
     );
   }
 
@@ -52,267 +56,266 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     return ChangeNotifierProvider.value(
       value: _viewModel,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark,
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
         child: Scaffold(
+          backgroundColor: const Color(0xFFF7F7F1),
           resizeToAvoidBottomInset: true,
-          body: ZemyoraBackgroundWidget(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 24.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  SizedBox(height: 16.h),
-                  // Top bar with circular back button and centered title
-                  SizedBox(
-                    height: 44.h,
-                    child: Stack(
-                      alignment: Alignment.center,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Seamless top-left sage wash fading smoothly to warm ivory (no horizontal seam)
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment(-0.85, -1.0),
+                      radius: 1.05,
+                      colors: [
+                        Color(0xFFD5E5CB),
+                        Color(0x99E6F0DF),
+                        Color(0x00F7F7F1),
+                      ],
+                      stops: [0.0, 0.48, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Consumer<OtpVerificationViewModel>(
+                  builder: (context, viewModel, _) {
+                    return Column(
                       children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: GestureDetector(
-                            onTap: () => Navigator.pop(context),
-                            child: Container(
-                              width: 40.w,
-                              height: 40.w,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.symmetric(horizontal: 24.w),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(height: 16.h),
+                                // Top bar: back chevron + Verify mobile + subtitle
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    GestureDetector(
+                                      onTap: () => Navigator.pop(context),
+                                      behavior: HitTestBehavior.opaque,
+                                      child: Padding(
+                                        padding: EdgeInsets.only(
+                                          top: 2.h,
+                                          right: 12.w,
+                                          bottom: 6.h,
+                                        ),
+                                        child: Icon(
+                                          Icons.chevron_left_rounded,
+                                          size: 26.sp,
+                                          color: const Color(0xFF283C30),
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Verify mobile',
+                                            style: TextStyle(
+                                              fontSize: 21.sp,
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xFF1E2421),
+                                              letterSpacing: -0.3,
+                                            ),
+                                          ),
+                                          SizedBox(height: 4.h),
+                                          Text(
+                                            'Code sent to ${viewModel.maskedPhone}',
+                                            style: TextStyle(
+                                              fontSize: 12.5.sp,
+                                              fontWeight: FontWeight.w400,
+                                              color: const Color(0xFF6B736E),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: 36.h),
+
+                                // Enter 4-digit code label
+                                Text(
+                                  'Enter 4-digit code',
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF1E2421),
+                                  ),
+                                ),
+                                SizedBox(height: 16.h),
+
+                                // 4 equal-width OTP digit boxes
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: List.generate(
+                                    OtpVerificationViewModel.otpLength * 2 - 1,
+                                    (i) {
+                                      if (i.isOdd) {
+                                        return SizedBox(width: 14.w);
+                                      }
+                                      final index = i ~/ 2;
+                                      final isFocused =
+                                          viewModel.focusNodes[index].hasFocus;
+                                      return Expanded(
+                                        child: Container(
+                                          height: 62.h,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius:
+                                                BorderRadius.circular(14.r),
+                                            border: Border.all(
+                                              color: isFocused
+                                                  ? const Color(0xFF395644)
+                                                  : const Color(0xFFDCE3DA),
+                                              width: isFocused ? 1.5 : 1,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black
+                                                    .withValues(alpha: 0.03),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 3),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Center(
+                                            child: TextField(
+                                              controller:
+                                                  viewModel.controllers[index],
+                                              focusNode:
+                                                  viewModel.focusNodes[index],
+                                              textAlign: TextAlign.center,
+                                              keyboardType:
+                                                  TextInputType.number,
+                                              cursorColor:
+                                                  const Color(0xFF395644),
+                                              cursorWidth: 2,
+                                              cursorHeight: 22.h,
+                                              inputFormatters: [
+                                                FilteringTextInputFormatter
+                                                    .digitsOnly,
+                                                LengthLimitingTextInputFormatter(
+                                                  OtpVerificationViewModel
+                                                      .otpLength,
+                                                ),
+                                              ],
+                                              onChanged: (value) =>
+                                                  viewModel.onDigitChanged(
+                                                index,
+                                                value,
+                                              ),
+                                              style: TextStyle(
+                                                fontSize: 22.sp,
+                                                fontWeight: FontWeight.w700,
+                                                color: const Color(0xFF1E2421),
+                                              ),
+                                              decoration: const InputDecoration(
+                                                filled: false,
+                                                fillColor: Colors.transparent,
+                                                border: InputBorder.none,
+                                                enabledBorder: InputBorder.none,
+                                                focusedBorder: InputBorder.none,
+                                                disabledBorder:
+                                                    InputBorder.none,
+                                                errorBorder: InputBorder.none,
+                                                focusedErrorBorder:
+                                                    InputBorder.none,
+                                                isDense: true,
+                                                contentPadding: EdgeInsets.zero,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                if (viewModel.errorMessage != null) ...[
+                                  SizedBox(height: 12.h),
+                                  Text(
+                                    viewModel.errorMessage!,
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      color: const Color(0xFFD64545),
+                                    ),
                                   ),
                                 ],
-                              ),
-                              child: Icon(
-                                Icons.chevron_left,
-                                size: 22.sp,
-                                color: const Color(0xFF1E2421),
-                              ),
+                                SizedBox(height: 32.h),
+
+                                // Centered Resend timer
+                                Center(
+                                  child: GestureDetector(
+                                    onTap: viewModel.canResend
+                                        ? () => viewModel.resendCode(context)
+                                        : null,
+                                    child: Text(
+                                      viewModel.canResend
+                                          ? 'Resend code'
+                                          : 'Resend code in ${viewModel.formattedCountdown}',
+                                      style: TextStyle(
+                                        fontSize: 12.5.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF284233),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        Text(
-                          'Verification',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF1E2421),
+
+                        // Sticky bottom Verify mobile CTA button
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(24.w, 10.h, 24.w, 20.h),
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: 52.h,
+                            child: ElevatedButton(
+                              onPressed: viewModel.isLoading
+                                  ? null
+                                  : () => viewModel.verifyAndSignIn(context),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF395644),
+                                disabledBackgroundColor: const Color(0xFF395644)
+                                    .withValues(alpha: 0.65),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(26.r),
+                                ),
+                              ),
+                              child: Text(
+                                'Verify mobile',
+                                style: TextStyle(
+                                  fontSize: 14.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  SizedBox(height: 44.h),
-                  // Soft sage circular lock icon badge
-                  Container(
-                    width: 72.w,
-                    height: 72.w,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFDFECDB),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.lock_outline_rounded,
-                      size: 30.sp,
-                      color: const Color(0xFF395644),
-                    ),
-                  ),
-                  SizedBox(height: 26.h),
-                  Text(
-                    'Enter verification code',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 22.sp,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1E2421),
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Consumer<OtpVerificationViewModel>(
-                    builder: (context, viewModel, _) {
-                      return Text(
-                        'Sent to ${viewModel.maskedPhone}',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w400,
-                          color: const Color(0xFF7B837E),
-                        ),
-                      );
-                    },
-                  ),
-                  SizedBox(height: 30.h),
-                  // OTP digit boxes
-                  Consumer<OtpVerificationViewModel>(
-                    builder: (context, viewModel, _) {
-                      return Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: List.generate(
-                              OtpVerificationViewModel.otpLength,
-                              (index) {
-                                final isFocused =
-                                    viewModel.focusNodes[index].hasFocus;
-                                return Container(
-                                  width: 56.w,
-                                  height: 60.h,
-                                  margin:
-                                      EdgeInsets.symmetric(horizontal: 6.w),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(14.r),
-                                    border: Border.all(
-                                      color: isFocused
-                                          ? const Color(0xFF395644)
-                                          : const Color(0xFFE7ECE6),
-                                      width: isFocused ? 1.5 : 1,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.03),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Center(
-                                    child: TextField(
-                                      controller: viewModel.controllers[index],
-                                      focusNode: viewModel.focusNodes[index],
-                                      textAlign: TextAlign.center,
-                                      keyboardType: TextInputType.number,
-                                      cursorColor: const Color(0xFF395644),
-                                      cursorWidth: 2,
-                                      cursorHeight: 22.h,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly,
-                                        LengthLimitingTextInputFormatter(
-                                          OtpVerificationViewModel.otpLength,
-                                        ),
-                                      ],
-                                      onChanged: (value) =>
-                                          viewModel.onDigitChanged(
-                                        index,
-                                        value,
-                                      ),
-                                      style: TextStyle(
-                                        fontSize: 20.sp,
-                                        fontWeight: FontWeight.w700,
-                                        color: const Color(0xFF1E2421),
-                                      ),
-                                      decoration: InputDecoration(
-                                        hintText: isFocused ? '' : '–',
-                                        hintStyle: TextStyle(
-                                          fontSize: 18.sp,
-                                          fontWeight: FontWeight.w500,
-                                          color: const Color(0xFF9EA6A1),
-                                        ),
-                                        border: InputBorder.none,
-                                        contentPadding: EdgeInsets.zero,
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                          if (viewModel.errorMessage != null) ...[
-                            SizedBox(height: 10.h),
-                            Text(
-                              viewModel.errorMessage!,
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                color: const Color(0xFFD64545),
-                              ),
-                            ),
-                          ],
-                          SizedBox(height: 22.h),
-                          GestureDetector(
-                            onTap: viewModel.canResend
-                                ? () => viewModel.resendCode(context)
-                                : null,
-                            child: Text(
-                              viewModel.canResend
-                                  ? 'Resend code'
-                                  : 'Resend code in ${viewModel.formattedCountdown}',
-                              style: TextStyle(
-                                fontSize: 12.5.sp,
-                                fontWeight: viewModel.canResend
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                                color: viewModel.canResend
-                                    ? const Color(0xFF395644)
-                                    : const Color(0xFF7B837E),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                  SizedBox(height: 30.h),
-                  // Verify & sign in button
-                  Consumer<OtpVerificationViewModel>(
-                    builder: (context, viewModel, _) {
-                      return SizedBox(
-                        width: double.infinity,
-                        height: 52.h,
-                        child: ElevatedButton(
-                          onPressed: () => viewModel.verifyAndSignIn(context),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF395644),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(26.r),
-                            ),
-                          ),
-                          child: Text(
-                            'Verify & sign in',
-                            style: TextStyle(
-                              fontSize: 14.5.sp,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  SizedBox(height: 22.h),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Text(
-                      'Change phone number',
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1E2421),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 28.h),
-                  GestureDetector(
-                    onTap: () => _viewModel.openCreateProfile(context),
-                    child: Text(
-                      'Create profile',
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1E2421),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 32.h),
-                ],
+                    );
+                  },
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),

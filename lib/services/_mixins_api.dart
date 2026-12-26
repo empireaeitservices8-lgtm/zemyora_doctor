@@ -97,6 +97,22 @@ mixin WebAPIMixin {
             }
           }
 
+          if (data.containsKey('detail')) {
+            throw APIException(
+              enumProperty: EnumAPIExceptions.dataSuccessFalse,
+              message: data['detail'].toString(),
+              data: error.response,
+            );
+          }
+
+          if (data.containsKey('error')) {
+            throw APIException(
+              enumProperty: EnumAPIExceptions.dataSuccessFalse,
+              message: data['error'].toString(),
+              data: error.response,
+            );
+          }
+
           if (data.containsKey('message')) {
             if (data['message'] == 'Unauthenticated') {
               throw APIException(

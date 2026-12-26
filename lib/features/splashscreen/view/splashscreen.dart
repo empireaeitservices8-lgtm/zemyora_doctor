@@ -34,39 +34,29 @@ class _SplashScreenState extends State<SplashScreen> {
     return ChangeNotifierProvider.value(
       value: _splashViewModel,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
         child: Scaffold(
+          backgroundColor: const Color(0xFFF7F7F1),
           body: Stack(
             fit: StackFit.expand,
             children: [
-              // Herbal muted sage backdrop (swap with Image.asset when splash photo is added)
-              Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0xFF9BAA9E),
-                      Color(0xFF8C978A),
-                      Color(0xFF7D8576),
-                      Color(0xFF8C9588),
-                    ],
-                    stops: [0.0, 0.38, 0.72, 1.0],
-                  ),
-                ),
-              ),
-              // Subtle warm ayurvedic oil glow in center
-              Positioned.fill(
+              // Seamless top-left sage wash fading smoothly to warm ivory
+              const Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
-                      center: const Alignment(-0.08, 0.08),
-                      radius: 0.78,
+                      center: Alignment(-0.85, -1.0),
+                      radius: 1.05,
                       colors: [
-                        const Color(0xFFD1BE78).withValues(alpha: 0.28),
-                        const Color(0xFF6B776B).withValues(alpha: 0.15),
-                        const Color(0xFF3E4B41).withValues(alpha: 0.22),
+                        Color(0xFFD5E5CB),
+                        Color(0x99E6F0DF),
+                        Color(0x00F7F7F1),
                       ],
+                      stops: [0.0, 0.48, 1.0],
                     ),
                   ),
                 ),
@@ -76,81 +66,188 @@ class _SplashScreenState extends State<SplashScreen> {
                   padding: EdgeInsets.symmetric(horizontal: 24.w),
                   child: Column(
                     children: [
-                      const Spacer(flex: 3),
+                      SizedBox(height: 28.h),
                       const ZemyoraLogoWidget(
-                        size: 96,
-                        color: Color(0xFFC8A055),
+                        size: 74,
+                        color: Color(0xFFB58E4E),
                       ),
-                      SizedBox(height: 18.h),
+                      SizedBox(height: 10.h),
                       Text(
                         'zemyora',
                         style: TextStyle(
-                          fontSize: 38.sp,
+                          fontSize: 34.sp,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          letterSpacing: -0.5,
+                          color: const Color(0xFF395644),
+                          letterSpacing: -0.6,
                           height: 1.05,
                         ),
                       ),
-                      SizedBox(height: 6.h),
+                      SizedBox(height: 4.h),
                       Text(
                         'DOCTOR',
                         style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFFD6AE63),
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF283C30),
                           letterSpacing: 3.0,
                         ),
                       ),
-                      SizedBox(height: 44.h),
-                      Text(
-                        'Your practice, connected.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.w700,
+                      SizedBox(height: 26.h),
+
+                      // Hero Ayurvedic visual card with floating pill
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(24.r),
+                          child: Container(
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFD5DFCE),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.asset(
+                                  'assets/images/splash_herbs.jpg',
+                                  fit: BoxFit.cover,
+                                ),
+                                // Floating top-left pill
+                                Positioned(
+                                  top: 16.h,
+                                  left: 16.w,
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 16.w,
+                                      vertical: 7.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(20.r),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.08),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Text(
+                                      'Care with confidence.',
+                                      style: TextStyle(
+                                        fontSize: 12.sp,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF1E2421),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 18.h),
+
+                      // Consult from anywhere feature card
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(14.w),
+                        decoration: BoxDecoration(
                           color: Colors.white,
+                          borderRadius: BorderRadius.circular(16.r),
+                          border: Border.all(
+                            color: const Color(0xFFE8ECE6),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.025),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40.w,
+                              height: 40.w,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEEF3EB),
+                                borderRadius: BorderRadius.circular(10.r),
+                              ),
+                              child: Icon(
+                                Icons.videocam_outlined,
+                                size: 20.sp,
+                                color: const Color(0xFF395644),
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Consult from anywhere',
+                                    style: TextStyle(
+                                      fontSize: 13.5.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF1E2421),
+                                    ),
+                                  ),
+                                  SizedBox(height: 2.h),
+                                  Text(
+                                    'Video, audio and scheduled follow-ups',
+                                    style: TextStyle(
+                                      fontSize: 11.5.sp,
+                                      fontWeight: FontWeight.w400,
+                                      color: const Color(0xFF707873),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        'Ayurveda consultations and patient care.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.white.withValues(alpha: 0.88),
-                        ),
-                      ),
-                      const Spacer(flex: 3),
+                      SizedBox(height: 24.h),
+
+                      // Get started button
                       Consumer<SplashViewModel>(
                         builder: (context, viewModel, _) {
                           return SizedBox(
                             width: double.infinity,
-                            height: 54.h,
+                            height: 52.h,
                             child: ElevatedButton(
                               onPressed: () => viewModel.onGetStarted(context),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFF6F4EE),
-                                foregroundColor: const Color(0xFF1F2B24),
+                                backgroundColor: const Color(0xFF395644),
+                                foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(28.r),
+                                  borderRadius: BorderRadius.circular(26.r),
                                 ),
                               ),
                               child: Text(
                                 'Get started',
                                 style: TextStyle(
-                                  fontSize: 15.sp,
+                                  fontSize: 14.5.sp,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF1F2B24),
+                                  color: Colors.white,
                                 ),
                               ),
                             ),
                           );
                         },
                       ),
-                      SizedBox(height: 36.h),
+                      SizedBox(height: 20.h),
                     ],
                   ),
                 ),

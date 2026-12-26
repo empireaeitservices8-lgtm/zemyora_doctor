@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:zemyora_doctor/features/create_profile_personal_details/view/create_profile_personal_details_screen.dart';
+import 'package:zemyora_doctor/features/main_page/view/main_page_screen.dart';
+import 'package:zemyora_doctor/features/otp_login/model/send_otp_model.dart';
+import 'package:zemyora_doctor/features/otp_login/repository/otp_login_repository.dart';
+import 'package:zemyora_doctor/features/register/view/personal_details_screen.dart';
 import 'package:zemyora_doctor/providers/view_model.dart';
 
 class OtpVerificationViewModel extends ViewModel {
@@ -10,6 +13,8 @@ class OtpVerificationViewModel extends ViewModel {
 
   final String countryCode;
   final String phoneNumber;
+  final bool alreadyRegistered;
+  final OtpLoginRepository _otpLoginRepository;
 
   late final List<TextEditingController> controllers;
   late final List<FocusNode> focusNodes;
@@ -21,7 +26,9 @@ class OtpVerificationViewModel extends ViewModel {
   OtpVerificationViewModel({
     required this.countryCode,
     required this.phoneNumber,
-  }) {
+    this.alreadyRegistered = false,
+    OtpLoginRepository? otpLoginRepository,
+  }) : _otpLoginRepository = otpLoginRepository ?? OtpLoginRepository() {
     controllers = List.generate(otpLength, (_) => TextEditingController());
     focusNodes = List.generate(otpLength, (_) => FocusNode());
     for (final node in focusNodes) {
@@ -42,11 +49,11 @@ class OtpVerificationViewModel extends ViewModel {
 
   String get maskedPhone {
     final digits = phoneNumber.replaceAll(RegExp(r'\D'), '');
-    if (digits.length >= 3) {
-      final last3 = digits.substring(digits.length - 3);
-      return '$countryCode ••••• ••$last3';
+    if (digits.length >= 5) {
+      final last5 = digits.substring(digits.length - 5);
+      return '$countryCode ••••• $last5';
     }
-    return '$countryCode ••••• ••842';
+    return '$countryCode ••••• 43210';
   }
 
   String get otpCode => controllers.map((c) => c.text).join();
@@ -90,17 +97,56 @@ class OtpVerificationViewModel extends ViewModel {
     notifyListeners();
   }
 
-  void resendCode(BuildContext context) {
-    if (!canResend) return;
-    for (final c in controllers) {
-      c.clear();
-    }
-    focusNodes.first.requestFocus();
-    _startTimer();
+  Future<void> resendCode(BuildContext context) async {
+    if (!canResend || isLoading) return;
+    isLoading = true;
     notifyListeners();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Verification code resent')),
-    );
+
+    final digits = phoneNumber.replaceAll(RegExp(r'\D'), '');
+    try {
+      await _otpLoginRepository.sendOtp(
+        request: SendOtpRequestModel(
+          phoneNumber: '$countryCode$digits',
+          country: 'IN',
+        ),
+        onSuccess: (response) {
+          for (final c in controllers) {
+            c.clear();
+          }
+          focusNodes.first.requestFocus();
+          _startTimer();
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  response.message.isNotEmpty
+                      ? response.message
+                      : 'Verification code resent',
+                ),
+              ),
+            );
+          }
+        },
+        onError: (error) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  error.message.isNotEmpty
+                      ? error.message
+                      : 'Failed to resend OTP',
+                ),
+              ),
+            );
+          }
+        },
+      );
+    } catch (_) {
+      // Handled in onError
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
   }
 
   void openCreateProfile(BuildContext context) {
@@ -123,8 +169,15 @@ class OtpVerificationViewModel extends ViewModel {
     _errorMessage = null;
     notifyListeners();
 
-    // New user flow: proceed to Create Profile
-    openCreateProfile(context);
+    if (alreadyRegistered) {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        MainPageScreen.routeName,
+        (route) => false,
+      );
+    } else {
+      openCreateProfile(context);
+    }
   }
 
   @override

@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:developer' as developer;
 
+import 'package:zemyora_doctor/helpers/url_helpers.dart';
 import 'package:zemyora_doctor/models/app_error_model.dart';
 import 'package:zemyora_doctor/providers/_mixins.dart';
 import 'package:zemyora_doctor/utils/extensions.dart';
@@ -10,18 +13,57 @@ import '_mixins_api.dart';
 class WebAPIService with WebAPIMixin, MixinAPIProvider {
   WebAPIService._initialise()
       : _dio = Dio(BaseOptions(
-            // connectTimeout: 5000, receiveTimeout: 3000,
+            baseUrl: UrlHelpers.baseURL,
+            connectTimeout: const Duration(seconds: 30),
+            receiveTimeout: const Duration(seconds: 30),
             headers: {
               "accept": "application/json",
+              "Content-Type": "application/json",
             })) {
     if (kDebugMode) {
-      dio.interceptors.add(LogInterceptor(
-        responseHeader: false,
-        responseBody: true,
-        requestBody: true,
-        requestHeader: true,
-      ));
-      // ..interceptors.add(AppStackInterceptorBuilder.appStackInterceptor);
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            final body = _formatJson(options.data);
+            developer.log(
+              'REQUEST [${options.method}] => ${options.uri}\n'
+              'Headers: ${options.headers}\n'
+              'Body: $body',
+              name: 'API',
+            );
+            handler.next(options);
+          },
+          onResponse: (response, handler) {
+            final body = _formatJson(response.data);
+            developer.log(
+              'RESPONSE [${response.statusCode}] => ${response.requestOptions.uri}\n'
+              'Body: $body',
+              name: 'API',
+            );
+            handler.next(response);
+          },
+          onError: (error, handler) {
+            final body = _formatJson(error.response?.data);
+            developer.log(
+              'ERROR [${error.response?.statusCode}] => ${error.requestOptions.uri}\n'
+              'Message: ${error.message}\n'
+              'Body: $body',
+              name: 'API',
+              error: error,
+            );
+            handler.next(error);
+          },
+        ),
+      );
+    }
+  }
+
+  static String _formatJson(dynamic data) {
+    if (data == null) return 'null';
+    try {
+      return const JsonEncoder.withIndent('  ').convert(data);
+    } catch (_) {
+      return data.toString();
     }
   }
 
