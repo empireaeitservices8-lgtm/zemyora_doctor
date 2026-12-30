@@ -1,6 +1,11 @@
+import 'dart:developer' as developer;
+
 import 'package:adaptive_theme/adaptive_theme.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:zemyora_doctor/config/app_config.dart';
 import 'package:zemyora_doctor/l10n/app_localizations.dart';
+import 'package:zemyora_doctor/services/firebase_notification_service.dart';
+import 'package:zemyora_doctor/services/web_api_services.dart';
 
 import 'package:zemyora_doctor/utils/extensions.dart';
 import 'package:flutter/foundation.dart';
@@ -11,7 +16,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:provider/provider.dart';
 
-import 'features/splashscreen/view/splashscreen.dart';
+import 'features/doctor/splashscreen/view/splashscreen.dart';
 import 'providers/language_provider.dart';
 import 'providers/theme_provider.dart';
 import 'utils/interceptors.dart';
@@ -19,7 +24,14 @@ import 'utils/localization.dart';
 import 'utils/routes.dart';
 import 'utils/themes.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+    await FirebaseNotificationService.instance.initialize();
+  } catch (e) {
+    developer.log('Firebase initialization skipped/failed: $e', name: 'FCM');
+  }
   runApp(const MyApp());
 }
 
@@ -87,7 +99,48 @@ class MyApp extends StatelessWidget {
                   StackTrace.current.toString().log('', true);
                   child = AppStackInterceptorBuilder(child: child!);
                 }
-                return child!;
+                return Stack(
+                  children: [
+                    child!,
+                    ValueListenableBuilder<int>(
+                      valueListenable: WebAPIService.activeRequestCount,
+                      builder: (_, activeCount, __) {
+                        if (activeCount <= 0) return const SizedBox.shrink();
+                        return Positioned.fill(
+                          child: AbsorbPointer(
+                            absorbing: true,
+                            child: ColoredBox(
+                              color: Colors.black.withValues(alpha: 0.14),
+                              child: Center(
+                                child: Container(
+                                  width: 64.w,
+                                  height: 64.w,
+                                  padding: EdgeInsets.all(16.w),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(18.r),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.12),
+                                        blurRadius: 16,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 3,
+                                    color: Color(0xFF395644),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                );
               },
             );
           },

@@ -1,0 +1,29 @@
+class ProfileStep2OptionsModel {
+  final List<String> primaryQualifications;
+  final List<String> additionalQualifications;
+  final List<String> specialisations;
+  final List<String> practiceTypes;
+
+  const ProfileStep2OptionsModel({
+    required this.primaryQualifications,
+    required this.additionalQualifications,
+    required this.specialisations,
+    required this.practiceTypes,
+  });
+
+  factory ProfileStep2OptionsModel.fromJson(Map<dynamic, dynamic> json) {
+    List<String> parseList(dynamic value) {
+      if (value is List) {
+        return value.map((e) => e.toString()).toList();
+      }
+      return <String>[];
+    }
+
+    return ProfileStep2OptionsModel(
+      primaryQualifications: parseList(json['primary_qualifications']),
+      additionalQualifications: parseList(json['additional_qualifications']),
+      specialisations: parseList(json['specialisations']),
+      practiceTypes: parseList(json['practice_types']),
+    );
+  }
+}

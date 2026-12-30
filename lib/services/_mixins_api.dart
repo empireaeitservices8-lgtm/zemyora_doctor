@@ -57,27 +57,28 @@ mixin WebAPIMixin {
         }
         break;
       case DioExceptionType.badResponse:
-
-        /// Check the api response has data
-        if (error.response?.data == null) {
+        final responseData = error.response?.data;
+        if (responseData == null) {
           throw APIException(
-              enumProperty: EnumAPIExceptions.httpStatusError,
-              message: msg ?? "$apiName:${error.message}",
-              otherData: [error.error]);
+            enumProperty: EnumAPIExceptions.httpStatusError,
+            message: 'Something went wrong. Please try again.',
+            otherData: [error.error],
+          );
         }
 
-        if (error.response!.data is Map) {
-          final Map data = error.response!.data;
+        if (responseData is Map) {
+          final Map data = responseData;
           if (data.containsKey('Message')) {
             if (data['Message'] == 'Unauthenticated') {
               throw APIException(
-                  enumProperty: EnumAPIExceptions.dataSuccessFalse,
-                  message: 'Token expired');
+                enumProperty: EnumAPIExceptions.dataSuccessFalse,
+                message: 'Token expired',
+              );
             }
 
             throw APIException(
               enumProperty: EnumAPIExceptions.dataSuccessFalse,
-              message: data['Message'],
+              message: _extractValueMessage(data['Message']),
               data: error.response,
             );
           }
@@ -91,7 +92,7 @@ mixin WebAPIMixin {
             ].contains(data["StatusDesc"]?.toString().toLowerCase())) {
               throw APIException(
                 enumProperty: EnumAPIExceptions.invalidToken,
-                message: data['StatusDesc'],
+                message: data['StatusDesc'].toString(),
                 data: error.response,
               );
             }
@@ -100,7 +101,7 @@ mixin WebAPIMixin {
           if (data.containsKey('detail')) {
             throw APIException(
               enumProperty: EnumAPIExceptions.dataSuccessFalse,
-              message: data['detail'].toString(),
+              message: _extractValueMessage(data['detail']),
               data: error.response,
             );
           }
@@ -108,13 +109,14 @@ mixin WebAPIMixin {
           if (data.containsKey('error')) {
             throw APIException(
               enumProperty: EnumAPIExceptions.dataSuccessFalse,
-              message: data['error'].toString(),
+              message: _extractValueMessage(data['error']),
               data: error.response,
             );
           }
 
           if (data.containsKey('message')) {
-            if (data['message'] == 'Unauthenticated') {
+            final messageText = _extractValueMessage(data['message']);
+            if (messageText == 'Unauthenticated') {
               throw APIException(
                 enumProperty: EnumAPIExceptions.invalidToken,
                 message: 'Token expired',
@@ -124,10 +126,63 @@ mixin WebAPIMixin {
 
             throw APIException(
               enumProperty: EnumAPIExceptions.dataSuccessFalse,
-              message: data['message'],
+              message: messageText,
               data: error.response,
             );
           }
+
+          if (data.containsKey('non_field_errors')) {
+            throw APIException(
+              enumProperty: EnumAPIExceptions.dataSuccessFalse,
+              message: _extractValueMessage(data['non_field_errors']),
+              data: error.response,
+            );
+          }
+
+          // Fallback: extract first validation error message from map values
+          for (final value in data.values) {
+            final extracted = _extractValueMessage(value);
+            if (extracted.isNotEmpty) {
+              throw APIException(
+                enumProperty: EnumAPIExceptions.dataSuccessFalse,
+                message: extracted,
+                data: error.response,
+              );
+            }
+          }
+        } else if (responseData is List && responseData.isNotEmpty) {
+          final extracted = _extractValueMessage(responseData);
+          if (extracted.isNotEmpty) {
+            throw APIException(
+              enumProperty: EnumAPIExceptions.dataSuccessFalse,
+              message: extracted,
+              data: error.response,
+            );
+          }
+        } else if (responseData is String && responseData.trim().isNotEmpty) {
+          final trimmed = responseData.trim();
+          final lower = trimmed.toLowerCase();
+          String cleanMessage;
+          if (lower.contains('unique constraint failed') &&
+              lower.contains('email')) {
+            cleanMessage = 'This email is already registered.';
+          } else if (lower.contains('unique constraint failed') &&
+              lower.contains('phone')) {
+            cleanMessage = 'This phone number is already registered.';
+          } else if (trimmed.startsWith('<!DOCTYPE') ||
+              trimmed.startsWith('<html') ||
+              trimmed.contains('Traceback (most recent call last)') ||
+              trimmed.contains('File "/') ||
+              trimmed.length > 200) {
+            cleanMessage = 'Server error. Please try again.';
+          } else {
+            cleanMessage = trimmed;
+          }
+          throw APIException(
+            enumProperty: EnumAPIExceptions.dataSuccessFalse,
+            message: cleanMessage,
+            data: error.response,
+          );
         }
 
         break;
@@ -139,9 +194,37 @@ mixin WebAPIMixin {
         break;
     }
     throw APIException(
-        enumProperty: EnumAPIExceptions.httpStatusError,
-        message: msg ?? "$apiName:${error.message}",
-        otherData: [error.response?.data]);
+      enumProperty: EnumAPIExceptions.httpStatusError,
+      message: msg ?? 'Something went wrong. Please try again.',
+      otherData: [error.response?.data],
+    );
+  }
+
+  String _extractValueMessage(dynamic value) {
+    if (value == null) return '';
+    if (value is String) return value.trim();
+    if (value is List) {
+      for (final item in value) {
+        final text = _extractValueMessage(item);
+        if (text.isNotEmpty) return text;
+      }
+      return '';
+    }
+    if (value is Map) {
+      for (final preferredKey in ['message', 'Message', 'detail', 'error']) {
+        if (value.containsKey(preferredKey)) {
+          final text = _extractValueMessage(value[preferredKey]);
+          if (text.isNotEmpty) return text;
+        }
+      }
+      for (final entry in value.entries) {
+        if (entry.key == 'code' || entry.key == 'request_id') continue;
+        final text = _extractValueMessage(entry.value);
+        if (text.isNotEmpty) return text;
+      }
+      return '';
+    }
+    return value.toString().trim();
   }
 
   Future<Map> validateResStatusData(Response<dynamic> response) async {

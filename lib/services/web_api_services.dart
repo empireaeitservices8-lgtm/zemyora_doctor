@@ -11,6 +11,19 @@ import 'package:flutter/foundation.dart';
 import '_mixins_api.dart';
 
 class WebAPIService with WebAPIMixin, MixinAPIProvider {
+  /// Tracks the number of currently in-flight API requests across the app so a
+  /// global centered loader can be displayed automatically for every API call.
+  static final ValueNotifier<int> activeRequestCount = ValueNotifier<int>(0);
+
+  static void _incrementRequests() {
+    activeRequestCount.value = activeRequestCount.value + 1;
+  }
+
+  static void _decrementRequests() {
+    final next = activeRequestCount.value - 1;
+    activeRequestCount.value = next < 0 ? 0 : next;
+  }
+
   WebAPIService._initialise()
       : _dio = Dio(BaseOptions(
             baseUrl: UrlHelpers.baseURL,
@@ -20,6 +33,28 @@ class WebAPIService with WebAPIMixin, MixinAPIProvider {
               "accept": "application/json",
               "Content-Type": "application/json",
             })) {
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (options.extra['silentLoader'] != true) {
+            _incrementRequests();
+          }
+          handler.next(options);
+        },
+        onResponse: (response, handler) {
+          if (response.requestOptions.extra['silentLoader'] != true) {
+            _decrementRequests();
+          }
+          handler.next(response);
+        },
+        onError: (error, handler) {
+          if (error.requestOptions.extra['silentLoader'] != true) {
+            _decrementRequests();
+          }
+          handler.next(error);
+        },
+      ),
+    );
     if (kDebugMode) {
       dio.interceptors.add(
         InterceptorsWrapper(
@@ -60,6 +95,16 @@ class WebAPIService with WebAPIMixin, MixinAPIProvider {
 
   static String _formatJson(dynamic data) {
     if (data == null) return 'null';
+    if (data is FormData) {
+      final map = <String, dynamic>{
+        'fields': {for (final e in data.fields) e.key: e.value},
+        'files': [
+          for (final f in data.files)
+            '${f.key}: ${f.value.filename} (${f.value.length} bytes)'
+        ],
+      };
+      return const JsonEncoder.withIndent('  ').convert(map);
+    }
     try {
       return const JsonEncoder.withIndent('  ').convert(data);
     } catch (_) {
